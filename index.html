@@ -17,7 +17,7 @@
   .cb.act { background: #e63946; border-color: #ff858d; }
   .hint { background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #ccc; }
   #info { background: rgba(15,18,28,0.85); padding: 10px 14px; border-radius: 10px; border-left: 4px solid #e63946; }
-  #play { pointer-events: auto; background: #2ecc71; color: #051b0e; border: none; padding: 13px 28px; border-radius: 12px; font-size: 17px; font-weight: 900; }
+  #play { pointer-events: auto; background: #2ecc71; color: #051b0e; border: none; padding: 13px 28px; border-radius: 12px; font-size: 17px; font-weight:900; }
   #d-ui { display: none; }
   #top-d { position: fixed; top: 12px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; z-index: 15; }
   .top-btns { display: flex; gap: 8px; }
@@ -81,18 +81,17 @@
   </div>
 </div>
 <script>
-const cdn = ['cdnjs','cloudflare','com'].join('.');
-function loadJs(path, cb) {
+const h = ['cdnjs','cloudflare','com'].join('.');
+const u1 = location.protocol + '//' + h + '/ajax/libs/three.js/r128/three.min.js';
+const u2 = location.protocol + '//' + h + '/ajax/libs/fflate/0.7.4/fflate.min.js';
+const u3 = location.protocol + '//' + h + '/ajax/libs/three.js/r128/examples/js/loaders/FBXLoader.js';
+function loadJs(u, cb) {
   const s = document.createElement('script');
-  s.src = location.protocol + '//' + cdn + path;
+  s.src = u;
   s.onload = cb;
   document.head.appendChild(s);
 }
-loadJs('/ajax/libs/three.js/r128/three.min.js', () => {
-  loadJs('/ajax/libs/fflate/0.7.4/fflate.min.js', () => {
-    loadJs('/ajax/libs/three.js/r128/examples/js/loaders/FBXLoader.js', start);
-  });
-});
+loadJs(u1, () => loadJs(u2, () => loadJs(u3, start)));
 
 function start() {
   const scene = new THREE.Scene();
