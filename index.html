@@ -3,251 +3,180 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>АвтоВАЗ 3D Drift</title>
+<title>АвтоВАЗ 3D</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
-  body { overflow: hidden; background: #0a0a12; font-family: sans-serif; color: white; }
-  #game-container { position: fixed; inset: 0; }
-  
-  /* Предупреждение о повороте экрана */
-  #rotate-msg {
-    display: none; position: fixed; inset: 0; background: #0a0a12; z-index: 999;
-    flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;
-  }
-  @media (orientation: portrait) {
-    #rotate-msg { display: flex; }
-  }
-
-  /* Верхняя панель: выбор авто и скорость */
-  #top-ui {
-    position: fixed; top: 10px; left: 15px; right: 15px;
-    display: flex; justify-content: space-between; align-items: center; z-index: 10;
-    pointer-events: none;
-  }
-  .car-selector { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
-  .car-btn {
-    background: rgba(20, 20, 35, 0.85); border: 1px solid #444; color: #fff;
-    padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold;
-  }
-  .car-btn.active { background: #e63946; border-color: #ff6b6b; }
-  #speedo {
-    background: rgba(0,0,0,0.65); padding: 8px 14px; border-radius: 8px;
-    font-size: 18px; font-weight: bold; border: 1px solid #333;
-  }
-
-  /* Сенсорное управление */
-  .controls {
-    position: fixed; bottom: 20px; left: 20px; right: 20px;
-    display: flex; justify-content: space-between; z-index: 10; pointer-events: none;
-  }
-  .btn-group { display: flex; gap: 15px; pointer-events: auto; }
-  .ctrl-btn {
-    width: 68px; height: 68px; border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.4);
-    color: white; font-size: 18px; font-weight: bold;
-    display: flex; justify-content: center; align-items: center;
-    backdrop-filter: blur(4px);
-  }
-  .ctrl-btn:active, .ctrl-btn.pressed { background: rgba(230, 57, 70, 0.7); border-color: #fff; }
-  #btn-gas { height: 85px; border-radius: 20px; background: rgba(46, 204, 113, 0.25); }
-  #btn-brake { height: 75px; border-radius: 20px; background: rgba(231, 76, 60, 0.25); }
-  #btn-drift { width: 65px; height: 65px; font-size: 11px; align-self: flex-end; }
+  body { overflow: hidden; background: #0a0a12; font-family: sans-serif; color: #fff; touch-action: none; }
+  #game { position: fixed; inset: 0; }
+  #rot { display: none; position: fixed; inset: 0; background: #0a0a12; z-index: 99; flex-direction: column; justify-content: center; align-items: center; }
+  @media (orientation: portrait) { #rot { display: flex; } }
+  #g-ui { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .cars { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+  .cb { background: #181c28; border: 1px solid #555; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: bold; font-size: 13px; }
+  .cb.act { background: #e63946; border-color: #ff858d; }
+  .hint { background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #ccc; }
+  #info { background: rgba(15,18,28,0.85); padding: 10px 14px; border-radius: 10px; border-left: 4px solid #e63946; }
+  #play { pointer-events: auto; background: #2ecc71; color: #051b0e; border: none; padding: 13px 28px; border-radius: 12px; font-size: 17px; font-weight: 900; }
+  #d-ui { display: none; }
+  #top-d { position: fixed; top: 12px; left: 15px; right: 15px; display: flex; justify-content: space-between; z-index: 15; }
+  #to-g { background: #181c28; border: 1px solid #666; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: bold; }
+  #spd { background: rgba(0,0,0,0.65); padding: 8px 14px; border-radius: 8px; font-size: 18px; font-weight: bold; }
+  .ctrls { position: fixed; bottom: 18px; left: 18px; right: 18px; display: flex; justify-content: space-between; z-index: 15; pointer-events: none; }
+  .grp { display: flex; gap: 12px; pointer-events: auto; }
+  .btn { width: 66px; height: 66px; border-radius: 50%; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.4); color: #fff; font-weight: bold; display: flex; justify-content: center; align-items: center; }
+  .btn.pr { background: rgba(230,57,70,0.75); border-color: #fff; }
+  #gas { height: 82px; border-radius: 18px; background: rgba(46,204,113,0.28); }
+  #brk { height: 72px; border-radius: 18px; background: rgba(231,76,60,0.28); }
+  #drf { width: 62px; height: 62px; font-size: 11px; align-self: flex-end; }
 </style>
-</head>
-<body>
-
-<div id="rotate-msg">
-  <h2>Поверни телефон горизонтально 📱🔄</h2>
-  <p style="margin-top:10px; color:#aaa;">Для игры нужен альбомный режим</p>
-</div>
-
-<div id="game-container"></div>
-
-<div id="top-ui">
-  <div class="car-selector" id="car-menu">
-    <button class="car-btn active" data-car="2114">ВАЗ 2114</button>
-    <button class="car-btn" data-car="2109">ВАЗ 2109</button>
-    <button class="car-btn" data-car="21099">ВАЗ 21099</button>
-    <button class="car-btn" data-car="priora">Priora</button>
-    <button class="car-btn" data-car="granta">Granta</button>
+</head> <body>
+<div id="rot"><h2>Поверни телефон горизонтально 📱🔄</h2></div>
+<div id="game"></div>
+<div id="g-ui">
+  <div class="row">
+    <div class="cars">
+      <button class="cb act" data-c="2114">ВАЗ 2114</button>
+      <button class="cb" data-c="2109">ВАЗ 2109</button>
+      <button class="cb" data-c="21099">ВАЗ 21099</button>
+      <button class="cb" data-c="priora">Priora</button>
+      <button class="cb" data-c="granta">Granta</button>
+    </div>
+    <div class="hint">👆 Крути пальцем для осмотра</div>
   </div>
-  <div id="speedo">0 км/ч</div>
-</div>
-
-<div class="controls">
-  <div class="btn-group">
-    <div class="ctrl-btn" id="btn-left">◀</div>
-    <div class="ctrl-btn" id="btn-right">▶</div>
-  </div>
-  <div class="btn-group">
-    <div class="ctrl-btn" id="btn-drift">РУЧНИК</div>
-    <div class="ctrl-btn" id="btn-brake">ТОРМОЗ</div>
-    <div class="ctrl-btn" id="btn-gas">ГАЗ</div>
+  <div class="row" style="align-items:flex-end;">
+    <div id="info"><div id="i-n" style="font-size:17px;font-weight:bold;">ВАЗ 2114 (Четырка)</div><div id="i-s" style="font-size:12px;color:#bbb;">185 км/ч | Хэтчбек</div></div>
+    <button id="play">ПОЕХАТЬ ▶</button>
   </div>
 </div>
-
-<script src="https://cloudflare.com"></script>
+<div id="d-ui">
+  <div id="top-d"><button id="to-g">🔧 В гараж</button><div id="spd">0 км/ч</div></div>
+  <div class="ctrls">
+    <div class="grp"><div class="btn" id="l">◀</div><div class="btn" id="r">▶</div></div>
+    <div class="grp"><div class="btn" id="drf">РУЧНИК</div><div class="btn" id="brk">ТОРМОЗ</div><div class="btn" id="gas">ГАЗ</div></div>
+  </div>
+</div>
 <script>
+const p = ['cdnjs','cloudflare','com'].join('.') + '/ajax/libs/three.js/r128/three.min.js';
+const lib = document.createElement('script');
+lib.src = location.protocol + '//' + p;
+lib.onload = start;
+document.head.appendChild(lib); function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e17);
   scene.fog = new THREE.Fog(0x0b0e17, 30, 160);
-
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  document.getElementById('game-container').appendChild(renderer.domElement);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  document.getElementById('game').appendChild(renderer.domElement);
 
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
-  scene.add(ambientLight);
-  const dirLight = new THREE.DirectionalLight(0xaaccff, 0.85);
-  dirLight.position.set(20, 50, 20);
-  scene.add(dirLight);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dl = new THREE.DirectionalLight(0xaaccff, 0.9); dl.position.set(15, 40, 20); scene.add(dl);
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x161b22 }));
+  gnd.rotation.x = -Math.PI / 2; scene.add(gnd);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(24, 1000), new THREE.MeshStandardMaterial({ color: 0x222630 }));
+  road.rotation.x = -Math.PI / 2; road.position.y = 0.02; scene.add(road);
 
-  // Дорога и окружение
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x161b22 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x222630 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.y = 0.02;
-  scene.add(road);
-
-  // Фонарные столбы вдоль трассы
-  const postGeo = new THREE.BoxGeometry(0.4, 5, 0.4);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x444455 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 });
+  const pGeo = new THREE.BoxGeometry(0.4, 5, 0.4), pMat = new THREE.MeshStandardMaterial({ color: 0x444455 }), lMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 });
   for (let z = -300; z <= 300; z += 25) {
     [-14, 14].forEach(x => {
-      const post = new THREE.Mesh(postGeo, postMat);
-      post.position.set(x, 2.5, z);
-      scene.add(post);
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.6), lampMat);
-      lamp.position.set(x, 5, z);
-      scene.add(lamp);
+      const p = new THREE.Mesh(pGeo, pMat); p.position.set(x, 2.5, z); scene.add(p);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.6), lMat); l.position.set(x, 5, z); scene.add(l);
     });
   }
 
-  // Характеристики 5 моделей: Четырка, Девятка, 99-я, Priora, Granta
-  const CAR_SPECS = {
-    '2114':   { name: 'ВАЗ 2114', color: 0x2e4053, w: 1.76, h: 0.60, l: 4.12, cabL: 2.15, cabZ: -0.22, cabH: 0.54, accel: 0.023, maxSpd: 1.32, spoiler: true },
-    '2109':   { name: 'ВАЗ 2109', color: 0x8e2424, w: 1.75, h: 0.62, l: 4.00, cabL: 2.10, cabZ: -0.20, cabH: 0.55, accel: 0.021, maxSpd: 1.25, spoiler: false },
-    '21099':  { name: 'ВАЗ 21099', color: 0xd0d3d4, w: 1.75, h: 0.62, l: 4.20, cabL: 1.80, cabZ: 0.05, cabH: 0.55, accel: 0.022, maxSpd: 1.30, spoiler: false },
-    'priora': { name: 'Priora', color: 0x111111, w: 1.80, h: 0.65, l: 4.35, cabL: 1.90, cabZ: 0.00, cabH: 0.58, accel: 0.026, maxSpd: 1.50, spoiler: false },
-    'granta': { name: 'Granta', color: 0x3a6ea5, w: 1.82, h: 0.72, l: 4.30, cabL: 1.95, cabZ: 0.05, cabH: 0.62, accel: 0.025, maxSpd: 1.45, spoiler: false }
+  const SPECS = {
+    '2114':   { t: 'ВАЗ 2114 (Четырка)', st: '185 км/ч | Хэтчбек', c: 0x2e4053, w: 1.76, h: 0.60, l: 4.12, cl: 2.15, cz: -0.22, ch: 0.54, ac: 0.023, ms: 1.32, sp: 1 },
+    '2109':   { t: 'ВАЗ 2109 (Девятка)', st: '175 км/ч | Хэтчбек', c: 0x8e2424, w: 1.75, h: 0.62, l: 4.00, cl: 2.10, cz: -0.20, ch: 0.55, ac: 0.021, ms: 1.25, sp: 0 },
+    '21099':  { t: 'ВАЗ 21099', st: '182 км/ч | Седан', c: 0xd0d3d4, w: 1.75, h: 0.62, l: 4.20, cl: 1.80, cz: 0.05, ch: 0.55, ac: 0.022, ms: 1.30, sp: 0 },
+    'priora': { t: 'Lada Priora', st: '210 км/ч | Седан', c: 0x111111, w: 1.80, h: 0.65, l: 4.35, cl: 1.90, cz: 0.00, ch: 0.58, ac: 0.026, ms: 1.50, sp: 0 },
+    'granta': { t: 'Lada Granta', st: '203 км/ч | Седан', c: 0x3a6ea5, w: 1.82, h: 0.72, l: 4.30, cl: 1.95, cz: 0.05, ch: 0.62, ac: 0.025, ms: 1.45, sp: 0 }
   };
 
-  let carGroup = new THREE.Group();
-  scene.add(carGroup);
-  let currentSpec = CAR_SPECS['2114'];
+  const car = new THREE.Group(); scene.add(car);
+  let cur = SPECS['2114'];
 
-  function buildCar(type) {
-    while(carGroup.children.length > 0) carGroup.remove(carGroup.children[0]);
-    const s = CAR_SPECS[type];
-    currentSpec = s;
+  function build(k) {
+    while (car.children.length) car.remove(car.children[0]);
+    const d = SPECS[k] || SPECS.priora; cur = d;
+    document.getElementById('i-n').textContent = d.t;
+    document.getElementById('i-s').textContent = d.st;
+    const bm = new THREE.MeshStandardMaterial({ color: d.c, roughness: 0.3, metalness: 0.4 });
+    const gm = new THREE.MeshStandardMaterial({ color: 0x0d1015, roughness: 0.1 });
+    const wm = new THREE.MeshStandardMaterial({ color: 0x111111 });
 
-    const bodyMat = new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.3, metalness: 0.4 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0d1015, roughness: 0.1 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.l), bm); body.position.y = 0.55; car.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.88, d.ch, d.cl), bm); cab.position.set(0, 0.55 + d.h / 2 + d.ch / 2 - 0.02, d.cz); car.add(cab);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.9, d.ch * 0.8, d.cl * 1.02), gm); gl.position.copy(cab.position); car.add(gl);
+    if (d.sp) { const sp = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.86, 0.08, 0.25), bm); sp.position.set(0, cab.position.y + d.ch / 2, d.cz - d.cl / 2 - 0.08); car.add(sp); }
 
-    // Основной кузов
-    const body = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, s.l), bodyMat);
-    body.position.y = 0.55;
-    carGroup.add(body);
-
-    // Кабина / крыша
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.88, s.cabH, s.cabL), bodyMat);
-    cabin.position.set(0, 0.55 + s.h/2 + s.cabH/2 - 0.02, s.cabZ);
-    carGroup.add(cabin);
-
-    // Тонировка
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.9, s.cabH * 0.8, s.cabL * 1.02), glassMat);
-    glass.position.copy(cabin.position);
-    carGroup.add(glass);
-
-    // Фирменный козырек-спойлер для ВАЗ 2114
-    if (s.spoiler) {
-      const sp = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.86, 0.08, 0.25), bodyMat);
-      sp.position.set(0, cabin.position.y + s.cabH/2, s.cabZ - s.cabL/2 - 0.08);
-      carGroup.add(sp);
-    }
-
-    // Фары и задние фонари
-    const headLightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
-    [-s.w*0.33, s.w*0.33].forEach(x => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.1), headLightMat);
-      hl.position.set(x, 0.6, s.l/2 + 0.01);
-      carGroup.add(hl);
-
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), tailLightMat);
-      tl.position.set(x, 0.6, -s.l/2 - 0.01);
-      carGroup.add(tl);
+    const hm = new THREE.MeshBasicMaterial({ color: 0xffffff }), tm = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+    [-d.w * 0.33, d.w * 0.33].forEach(x => {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.1), hm); h.position.set(x, 0.6, d.l / 2 + 0.01); car.add(h);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), tm); t.position.set(x, 0.6, -d.l / 2 - 0.01); car.add(t);
     });
 
-    // Колеса
-    const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const wheelPositions = [
-      [-s.w/2, 0.35, s.l*0.32], [s.w/2, 0.35, s.l*0.32],
-      [-s.w/2, 0.35, -s.l*0.32], [s.w/2, 0.35, -s.l*0.32]
-    ];
-    wheelPositions.forEach(pos => {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.position.set(...pos);
-      carGroup.add(w);
+    const wg = new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16); wg.rotateZ(Math.PI / 2);
+    [[-d.w / 2, 0.35, d.l * 0.32], [d.w / 2, 0.35, d.l * 0.32], [-d.w / 2, 0.35, -d.l * 0.32], [d.w / 2, 0.35, -d.l * 0.32]].forEach(p => {
+      const w = new THREE.Mesh(wg, wm); w.position.set(p[0], p[1], p[2]); car.add(w);
     });
   }
+  build('2114');
 
-  buildCar('2114');
+  let mode = 'g', ang = 0.6, drag = false, px = 0, spd = 0, hd = 0, da = 0;
+  const box = document.getElementById('game');
+  box.addEventListener('touchstart', e => { if (mode === 'g' && e.touches.length) { drag = true; px = e.touches[0].clientX; } });
+  box.addEventListener('touchmove', e => { if (mode === 'g' && drag && e.touches.length) { ang -= (e.touches[0].clientX - px) * 0.01; px = e.touches[0].clientX; } });
+  box.addEventListener('touchend', () => drag = false);
 
-  document.querySelectorAll('.car-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.car-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      buildCar(btn.dataset.car);
-    });
-  });
+  document.querySelectorAll('.cb').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.cb').forEach(x => x.classList.remove('act'));
+    b.classList.add('act'); build(b.dataset.c);
+  }));
 
-  // Сенсорное управление
-  const input = { left: false, right: false, gas: false, brake: false, drift: false };
-  function bindTouch(id, key) {
+  document.getElementById('play').addEventListener('click', () => { mode = 'd'; document.getElementById('g-ui').style.display = 'none'; document.getElementById('d-ui').style.display = 'block'; });
+  document.getElementById('to-g').addEventListener('click', () => { mode = 'g'; spd = 0; da = 0; document.getElementById('d-ui').style.display = 'none'; document.getElementById('g-ui').style.display = 'flex'; });
+
+  const inp = { l: 0, r: 0, g: 0, b: 0, d: 0 };
+  function bind(id, k) {
     const el = document.getElementById(id);
-    const start = (e) => { e.preventDefault(); input[key] = true; el.classList.add('pressed'); };
-    const end = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('pressed'); };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchend', end);
-    el.addEventListener('mousedown', start);
-    el.addEventListener('mouseup', end);
+    el.addEventListener('touchstart', e => { e.preventDefault(); inp[k] = 1; el.classList.add('pr'); }, { passive: false });
+    el.addEventListener('touchend', e => { e.preventDefault(); inp[k] = 0; el.classList.remove('pr'); });
   }
-  bindTouch('btn-left', 'left');
-  bindTouch('btn-right', 'right');
-  bindTouch('btn-gas', 'gas');
-  bindTouch('btn-brake', 'brake');
-  bindTouch('btn-drift', 'drift');
+  bind('l', 'l'); bind('r', 'r'); bind('gas', 'g'); bind('brk', 'b'); bind('drf', 'd');
 
-  let speed = 0;
-  let heading = 0;
-  let driftAngle = 0;
-  const speedoEl = document.getElementById('speedo');
+  const spdEl = document.getElementById('spd');
+  function loop() {
+    requestAnimationFrame(loop);
+    if (mode === 'g') {
+      if (!drag) ang += 0.005;
+      camera.position.set(car.position.x + Math.sin(ang) * 5.5, car.position.y + 2.1, car.position.z + Math.cos(ang) * 5.5);
+      camera.lookAt(car.position.x, car.position.y + 0.8, car.position.z);
+    } else {
+      if (inp.g) spd += cur.ac; else if (inp.b) spd -= cur.ac * 1.4; else spd *= 0.98;
+      spd = Math.max(-0.4, Math.min(cur.ms, spd));
+      const tr = inp.d ? 0.048 : 0.032;
+      if (Math.abs(spd) > 0.02) {
+        const dir = spd >= 0 ? 1 : -1;
+        if (inp.l) { hd += tr * dir; if (inp.d) da = Math.min(da + 0.04, 0.45); }
+        if (inp.r) { hd -= tr * dir; if (inp.d) da = Math.max(da - 0.04, -0.45); }
+      }
+      if (!inp.d || (!inp.l && !inp.r)) da *= 0.88;
+      car.position.x += Math.sin(hd) * spd;
+      car.position.z += Math.cos(hd) * spd;
+      car.rotation.y = hd + da;
+      const off = new THREE.Vector3(0, 3.2, -7.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), hd);
+      camera.position.lerp(car.position.clone().add(off), 0.15);
+      camera.lookAt(car.position.x, car.position.y + 1, car.position.z);
+      spdEl.textContent = Math.round(Math.abs(spd) * 140) + ' км/ч';
+    }
+    renderer.render(scene, camera);
+  }
+  loop();
 
-  function animate() {
-    requestAnimationFrame(animate);
-
-    if (input.gas) speed += currentSpec.accel;
-    else if (input.brake) speed -= currentSpec.accel * 1.4;
-    else speed *= 0.98;
-
-    speed = Math.max(-0.4, Math.min(currentSpec.maxSpd, speed));
-
-    const turnRate = input.drift ? 0.048 : 0.032;
-    if (Math.abs(speed) > 0.02) {
-      const dir = speed >= 0 ? 1 : -1;
-      if (input.left) {
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+}
+</script>
+</body>
+</html>
