@@ -20,7 +20,8 @@
   #play { pointer-events: auto; background: #2ecc71; color: #051b0e; border: none; padding: 13px 28px; border-radius: 12px; font-size: 17px; font-weight: 900; }
   #d-ui { display: none; }
   #top-d { position: fixed; top: 12px; left: 15px; right: 15px; display: flex; justify-content: space-between; align-items: center; z-index: 15; }
-  #to-g { background: #181c28; border: 1px solid #666; color: #fff; padding: 8px 14px; border-radius: 8px; font-weight: bold; }
+  .top-btns { display: flex; gap: 8px; }
+  .t-btn { background: #181c28; border: 1px solid #666; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: bold; font-size: 13px; }
   #spd { background: rgba(0,0,0,0.7); padding: 8px 14px; border-radius: 8px; font-size: 18px; font-weight: bold; border: 1px solid #333; }
   #wheel-wrap { position: fixed; bottom: 16px; left: 22px; width: 124px; height: 124px; z-index: 15; }
   #wheel { width: 100%; height: 100%; border-radius: 50%; border: 12px solid #222; box-shadow: 0 0 0 3px #555, inset 0 0 8px #000; position: relative; background: rgba(0,0,0,0.2); }
@@ -32,14 +33,14 @@
   #gear { width: 52px; height: 64px; border-radius: 10px; background: #1e2433; border: 2px solid #666; color: #2ecc71; font-size: 20px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #gear.rev { color: #ff4757; border-color: #ff4757; }
   #gear span { font-size: 9px; color: #aaa; font-weight: normal; }
-  #hb { width: 42px; height: 78px; border-radius: 10px; background: rgba(30,30,40,0.8); border: 2px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; position: relative; }
+  #hb { width: 42px; height: 78px; border-radius: 10px; background: rgba(30,30,40,0.8); border: 2px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 6px; }
   .hb-stick { width: 10px; height: 46px; background: #888; border-radius: 5px; transform-origin: bottom center; transition: transform 0.1s; }
   .hb-grip { width: 16px; height: 18px; background: #e63946; border-radius: 4px; margin-bottom: -4px; }
   #hb.pr .hb-stick { transform: rotate(-28deg); }
   #hb.pr { border-color: #e63946; }
   .pedal { background: linear-gradient(180deg, #3a3f4b, #1d2026); border: 2px solid #777; border-radius: 8px 8px 14px 14px; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; padding: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }
   .pedal i { display: block; width: 75%; height: 3px; background: #111; border-radius: 2px; }
-  .pedal b { font-size: 10px; color: #ccc; letter-spacing: 0.5px; }
+  .pedal b { font-size: 10px; color: #ccc; }
   #brk { width: 62px; height: 68px; border-color: #c0392b; }
   #gas { width: 54px; height: 96px; border-color: #27ae60; }
   .pedal.pr { transform: scale(0.93) translateY(4px); filter: brightness(1.3); }
@@ -51,12 +52,12 @@
   <div class="row">
     <div class="cars">
       <button class="cb act" data-c="2114">ВАЗ 2114</button>
-      <button class="cb" data-c="2109">ВАЗ 2109</button>
+      <button class="cb" data-c="2109">ВАЗ 2109 (3D)</button>
       <button class="cb" data-c="21099">ВАЗ 21099</button>
       <button class="cb" data-c="priora">Priora</button>
       <button class="cb" data-c="granta">Granta</button>
     </div>
-    <div class="hint">👆 Крути пальцем для осмотра</div>
+    <div class="hint" id="hint-txt">👆 Крути пальцем для осмотра</div>
   </div>
   <div class="row" style="align-items:flex-end;">
     <div id="info"><div id="i-n" style="font-size:17px;font-weight:bold;">ВАЗ 2114 (Четырка)</div><div id="i-s" style="font-size:12px;color:#bbb;">185 км/ч | Хэтчбек</div></div>
@@ -64,7 +65,13 @@
   </div>
 </div>
 <div id="d-ui">
-  <div id="top-d"><button id="to-g">🔧 В гараж</button><div id="spd">0 км/ч</div></div>
+  <div id="top-d">
+    <div class="top-btns">
+      <button class="t-btn" id="to-g">🔧 Гараж</button>
+      <button class="t-btn" id="cam-btn">🎥 Сзади</button>
+    </div>
+    <div id="spd">0 км/ч</div>
+  </div>
   <div id="wheel-wrap"><div id="wheel"><div class="w-top"></div><div class="w-hub">ВАЗ</div></div></div>
   <div class="right-ctrls">
     <div id="gear">D<span>КПП</span></div>
@@ -74,26 +81,32 @@
   </div>
 </div>
 <script>
-const p = ['cdnjs','cloudflare','com'].join('.') + '/ajax/libs/three.js/r128/three.min.js';
-const lib = document.createElement('script');
-lib.src = location.protocol + '//' + p;
-lib.onload = start;
-document.head.appendChild(lib);
+const cdn = ['cdnjs','cloudflare','com'].join('.');
+function loadJs(path, cb) {
+  const s = document.createElement('script');
+  s.src = location.protocol + '//' + cdn + path;
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+loadJs('/ajax/libs/three.js/r128/three.min.js', () => {
+  loadJs('/ajax/libs/fflate/0.7.4/fflate.min.js', () => {
+    loadJs('/ajax/libs/three.js/r128/examples/js/loaders/FBXLoader.js', start);
+  });
+});
 
 function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e17);
   scene.fog = new THREE.Fog(0x0b0e17, 40, 220);
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 350);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.08, 350);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   document.getElementById('game').appendChild(renderer.domElement);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-  const dl = new THREE.DirectionalLight(0xaaccff, 0.9); dl.position.set(25, 60, 30); scene.add(dl);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(25, 60, 30); scene.add(dl);
 
-  // Расширенная карта и перекрестки
   const gnd = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x141920 }));
   gnd.rotation.x = -Math.PI / 2; scene.add(gnd);
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x232732 });
@@ -102,7 +115,6 @@ function start() {
   const rCross2 = new THREE.Mesh(new THREE.PlaneGeometry(2000, 26), roadMat); rCross2.rotation.x = -Math.PI / 2; rCross2.position.set(0, 0.025, -220); scene.add(rCross2);
   const driftPad = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), roadMat); driftPad.rotation.x = -Math.PI / 2; driftPad.position.set(95, 0.025, 40); scene.add(driftPad);
 
-  // Список твёрдых объектов для столкновений (x, z, радиус)
   const colliders = [];
   function addBoxObj(x, y, z, w, h, d, color, radius) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color }));
@@ -110,7 +122,6 @@ function start() {
     if (radius > 0) colliders.push({ x, z, r: radius });
   }
 
-  // Фонарные столбы вдоль трассы
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffdd88 });
   for (let z = -600; z <= 600; z += 35) {
     if (Math.abs(z - 180) < 18 || Math.abs(z + 220) < 18) continue;
@@ -120,14 +131,12 @@ function start() {
     });
   }
 
-  // Здания, бетонные блоки и деревья
   const bColors = [0x263238, 0x37474f, 0x2c3e50, 0x3b3042];
   for (let i = -500; i <= 500; i += 85) {
     if (Math.abs(i - 180) < 35 || Math.abs(i + 220) < 35 || Math.abs(i - 40) < 85) continue;
     addBoxObj(-36, 9, i, 22, 18, 26, bColors[Math.abs(i) % 4], 13.5);
     addBoxObj(36, 7.5, i + 20, 20, 15, 22, bColors[Math.abs(i + 1) % 4], 12);
   }
-  // Бетонные блоки на дрифт-площадке и деревья
   addBoxObj(95, 0.7, 40, 4, 1.4, 4, 0x7f8c8d, 2.6);
   addBoxObj(65, 0.7, 15, 6, 1.4, 1.5, 0xe67e22, 2.2);
   addBoxObj(125, 0.7, 70, 6, 1.4, 1.5, 0xe67e22, 2.2);
@@ -137,42 +146,125 @@ function start() {
     const cr = new THREE.Mesh(new THREE.ConeGeometry(2.4, 5, 7), new THREE.MeshStandardMaterial({ color: 0x1b4332 }));
     cr.position.set(-21, 4.5, t + 12); scene.add(cr);
   } const SPECS = {
-    '2114':   { t: 'ВАЗ 2114 (Четырка)', st: '185 км/ч | Хэтчбек', c: 0x2e4053, w: 1.76, h: 0.60, l: 4.12, cl: 2.15, cz: -0.22, ch: 0.54, pwr: 0.009, ms: 1.32, sp: 1 },
-    '2109':   { t: 'ВАЗ 2109 (Девятка)', st: '175 км/ч | Хэтчбек', c: 0x8e2424, w: 1.75, h: 0.62, l: 4.00, cl: 2.10, cz: -0.20, ch: 0.55, pwr: 0.008, ms: 1.25, sp: 0 },
-    '21099':  { t: 'ВАЗ 21099', st: '182 км/ч | Седан', c: 0xd0d3d4, w: 1.75, h: 0.62, l: 4.20, cl: 1.80, cz: 0.05, ch: 0.55, pwr: 0.0085, ms: 1.30, sp: 0 },
-    'priora': { t: 'Lada Priora', st: '210 км/ч | Седан', c: 0x111111, w: 1.80, h: 0.65, l: 4.35, cl: 1.90, cz: 0.00, ch: 0.58, pwr: 0.011, ms: 1.50, sp: 0 },
-    'granta': { t: 'Lada Granta', st: '203 км/ч | Седан', c: 0x3a6ea5, w: 1.82, h: 0.72, l: 4.30, cl: 1.95, cz: 0.05, ch: 0.62, pwr: 0.010, ms: 1.45, sp: 0 }
+    '2114':   { t: 'ВАЗ 2114 (Четырка)', st: '185 км/ч | Хэтчбек', c: 0x2e4053, w: 1.76, h: 0.52, l: 4.12, roofL: 1.85, roofZ: -0.35, ch: 0.54, pwr: 0.009, ms: 1.32, hatch: 1 },
+    '2109':   { t: 'ВАЗ 2109 (3D Модель)', st: '175 км/ч | Хэтчбек', c: 0x8e2424, w: 1.75, h: 0.53, l: 4.00, roofL: 1.80, roofZ: -0.32, ch: 0.55, pwr: 0.0085, ms: 1.28, hatch: 1, fbx: '2109.fbx' },
+    '21099':  { t: 'ВАЗ 21099', st: '182 км/ч | Седан', c: 0xd0d3d4, w: 1.75, h: 0.53, l: 4.22, roofL: 1.50, roofZ: -0.05, ch: 0.55, pwr: 0.0085, ms: 1.30, hatch: 0 },
+    'priora': { t: 'Lada Priora', st: '210 км/ч | Седан', c: 0x141418, w: 1.80, h: 0.56, l: 4.35, roofL: 1.55, roofZ: -0.05, ch: 0.57, pwr: 0.011, ms: 1.50, hatch: 0 },
+    'granta': { t: 'Lada Granta', st: '203 км/ч | Седан', c: 0x3a6ea5, w: 1.82, h: 0.62, l: 4.30, roofL: 1.58, roofZ: 0.00, ch: 0.60, pwr: 0.010, ms: 1.45, hatch: 0 }
   };
 
   const car = new THREE.Group(); scene.add(car);
-  let cur = SPECS['2114'];
+  let cur = SPECS['2114'], inWheel = null, cached2109 = null;
+  const fbxLoader = new THREE.FBXLoader();
+  const hintEl = document.getElementById('hint-txt');
 
-  function build(k) {
+  function fitModel(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    obj.scale.setScalar(4.15 / maxDim);
+    if (size.x > size.z) obj.rotation.y = Math.PI / 2;
+    const box2 = new THREE.Box3().setFromObject(obj);
+    const center = box2.getCenter(new THREE.Vector3());
+    obj.position.set(obj.position.x - center.x, obj.position.y - box2.min.y, obj.position.z - center.z);
+  }
+
+  function buildProcedural(d) {
+    const bm = new THREE.MeshStandardMaterial({ color: d.c, roughness: 0.25, metalness: 0.5 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.7 });
+    const seatM = new THREE.MeshStandardMaterial({ color: 0x2a2d36, roughness: 0.8 });
+    const glassM = new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.24, roughness: 0.1 });
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(d.w, 0.14, d.l), darkM); floor.position.y = 0.34; car.add(floor);
+    const hoodLen = d.l * 0.29, trunkLen = d.hatch ? 0.35 : d.l * 0.23, sideLen = d.l - hoodLen - trunkLen, sideZ = d.l / 2 - hoodLen - sideLen / 2;
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, hoodLen), bm); hood.position.set(0, 0.34 + d.h / 2, d.l / 2 - hoodLen / 2); car.add(hood);
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, trunkLen), bm); trunk.position.set(0, 0.34 + d.h / 2, -d.l / 2 + trunkLen / 2); car.add(trunk);
+
+    [-d.w / 2 + 0.06, d.w / 2 - 0.06].forEach(x => {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, d.h, sideLen), bm); door.position.set(x, 0.34 + d.h / 2, sideZ); car.add(door);
+    });
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.86, 0.07, d.roofL), bm); roof.position.set(0, 0.34 + d.h + d.ch, d.roofZ); car.add(roof);
+    [[-d.w * 0.42, d.roofZ + d.roofL * 0.46, -0.25], [d.w * 0.42, d.roofZ + d.roofL * 0.46, -0.25], [-d.w * 0.42, d.roofZ - d.roofL * 0.46, 0.22], [d.w * 0.42, d.roofZ - d.roofL * 0.46, 0.22]].forEach(p => {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.07, d.ch + 0.06, 0.08), bm); pil.position.set(p[0], 0.34 + d.h + d.ch / 2, p[1]); pil.rotation.x = p[2]; car.add(pil);
+    });
+
+    const fGlass = new THREE.Mesh(new THREE.PlaneGeometry(d.w * 0.84, d.ch * 1.08), glassM); fGlass.position.set(0, 0.34 + d.h + d.ch / 2, d.roofZ + d.roofL / 2 + 0.13); fGlass.rotation.x = -0.42; car.add(fGlass);
+    const rGlass = new THREE.Mesh(new THREE.PlaneGeometry(d.w * 0.84, d.ch * 1.06), glassM); rGlass.position.set(0, 0.34 + d.h + d.ch / 2, d.roofZ - d.roofL / 2 - 0.12); rGlass.rotation.x = 0.38; rGlass.rotation.y = Math.PI; car.add(rGlass);
+
+    const dashZ = d.l / 2 - hoodLen - 0.18;
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.22, 0.34, 0.42), darkM); dash.position.set(0, 0.34 + d.h - 0.05, dashZ); car.add(dash);
+    const clus = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.12), new THREE.MeshBasicMaterial({ color: 0x1b4f72 })); clus.position.set(-d.w * 0.22, 0.34 + d.h + 0.12, dashZ - 0.05); car.add(clus);
+
+    inWheel = new THREE.Group(); inWheel.position.set(-d.w * 0.22, 0.34 + d.h + 0.05, dashZ - 0.32); inWheel.rotation.x = -0.45;
+    inWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 20), darkM));
+    inWheel.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.02), darkM));
+    car.add(inWheel);
+
+    const tun = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, sideLen * 0.85), darkM); tun.position.set(0, 0.43, sideZ); car.add(tun);
+    [-d.w * 0.23, d.w * 0.23].forEach(sx => {
+      const csh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.48), seatM); csh.position.set(sx, 0.46, d.roofZ + 0.12); car.add(csh);
+      const bck = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.12), seatM); bck.position.set(sx, 0.76, d.roofZ - 0.12); bck.rotation.x = -0.15; car.add(bck);
+    });
+    const rSeat = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.28, 0.22, 0.46), seatM); rSeat.position.set(0, 0.48, d.roofZ - 0.58); car.add(rSeat);
+
+    const fB = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.06, 0.22, 0.16), darkM); fB.position.set(0, 0.42, d.l / 2 + 0.05); car.add(fB);
+    const rB = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.06, 0.22, 0.16), darkM); rB.position.set(0, 0.42, -d.l / 2 - 0.05); car.add(rB);
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.16, 0.05), darkM); gr.position.set(0, 0.64, d.l / 2 + 0.02); car.add(gr);
+
+    const hm = new THREE.MeshBasicMaterial({ color: 0xffffff }), tm = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+    [-d.w * 0.34, d.w * 0.34].forEach(x => {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.06), hm); h.position.set(x, 0.64, d.l / 2 + 0.02); car.add(h);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.06), tm); t.position.set(x, 0.64, -d.l / 2 - 0.02); car.add(t);
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 0.12), darkM); mir.position.set(x > 0 ? d.w / 2 + 0.08 : -d.w / 2 - 0.08, 0.34 + d.h + 0.06, dashZ - 0.15); car.add(mir);
+    });
+
+    const wg = new THREE.CylinderGeometry(0.35, 0.35, 0.24, 18); wg.rotateZ(Math.PI / 2);
+    const dg = new THREE.CylinderGeometry(0.22, 0.22, 0.25, 14); dg.rotateZ(Math.PI / 2);
+    const dm = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.8, roughness: 0.2 });
+    [[-d.w / 2, 0.35, d.l * 0.32], [d.w / 2, 0.35, d.l * 0.32], [-d.w / 2, 0.35, -d.l * 0.32], [d.w / 2, 0.35, -d.l * 0.32]].forEach(p => {
+      const w = new THREE.Mesh(wg, darkM); w.position.set(p[0], p[1], p[2]); car.add(w);
+      const rM = new THREE.Mesh(dg, dm); rM.position.set(p[0], p[1], p[2]); car.add(rM);
+    });
+  } function build(k) {
     while (car.children.length) car.remove(car.children[0]);
+    inWheel = null;
     const d = SPECS[k] || SPECS.priora; cur = d;
     document.getElementById('i-n').textContent = d.t;
     document.getElementById('i-s').textContent = d.st;
-    const bm = new THREE.MeshStandardMaterial({ color: d.c, roughness: 0.3, metalness: 0.4 });
-    const gm = new THREE.MeshStandardMaterial({ color: 0x0d1015, roughness: 0.1 });
-    const wm = new THREE.MeshStandardMaterial({ color: 0x111111 });
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.l), bm); body.position.y = 0.55; car.add(body);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.88, d.ch, d.cl), bm); cab.position.set(0, 0.55 + d.h / 2 + d.ch / 2 - 0.02, d.cz); car.add(cab);
-    const gl = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.9, d.ch * 0.8, d.cl * 1.02), gm); gl.position.copy(cab.position); car.add(gl);
-    if (d.sp) { const sp = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.86, 0.08, 0.25), bm); sp.position.set(0, cab.position.y + d.ch / 2, d.cz - d.cl / 2 - 0.08); car.add(sp); }
-
-    const hm = new THREE.MeshBasicMaterial({ color: 0xffffff }), tm = new THREE.MeshBasicMaterial({ color: 0xff1111 });
-    [-d.w * 0.33, d.w * 0.33].forEach(x => {
-      const h = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.1), hm); h.position.set(x, 0.6, d.l / 2 + 0.01); car.add(h);
-      const t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), tm); t.position.set(x, 0.6, -d.l / 2 - 0.01); car.add(t);
-    });
-
-    const wg = new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16); wg.rotateZ(Math.PI / 2);
-    [[-d.w / 2, 0.35, d.l * 0.32], [d.w / 2, 0.35, d.l * 0.32], [-d.w / 2, 0.35, -d.l * 0.32], [d.w / 2, 0.35, -d.l * 0.32]].forEach(p => {
-      const w = new THREE.Mesh(wg, wm); w.position.set(p[0], p[1], p[2]); car.add(w);
-    });
+    if (d.fbx) {
+      if (cached2109) { car.add(cached2109); hintEl.textContent = '👆 Крути пальцем для осмотра'; return; }
+      hintEl.textContent = '⏳ Загрузка 3D-девятки...';
+      fbxLoader.load(d.fbx, obj => {
+        obj.traverse(ch => {
+          if (ch.isMesh && ch.material) {
+            if (Array.isArray(ch.material)) ch.material.forEach(m => m.side = THREE.DoubleSide);
+            else ch.material.side = THREE.DoubleSide;
+          }
+        });
+        fitModel(obj);
+        cached2109 = obj;
+        if (cur.fbx) {
+          while (car.children.length) car.remove(car.children[0]);
+          car.add(obj);
+          hintEl.textContent = '👆 Крути пальцем для осмотра';
+        }
+      }, undefined, () => {
+        hintEl.textContent = '⚠️ Ошибка FBX, запасной кузов';
+        buildProcedural(d);
+      });
+    } else {
+      hintEl.textContent = '👆 Крути пальцем для осмотра';
+      buildProcedural(d);
+    }
   }
   build('2114');
+
+  let camMode = 0;
+  const camNames = ['🎥 Сзади', '🎥 Салон', '🎥 Капот'];
+  const camBtn = document.getElementById('cam-btn');
+  camBtn.addEventListener('click', () => { camMode = (camMode + 1) % 3; camBtn.textContent = camNames[camMode]; });
 
   let mode = 'g', ang = 0.6, drag = false, px = 0, spd = 0, hd = 0, da = 0, rev = false, steer = 0, wDrag = false;
   const box = document.getElementById('game');
@@ -188,30 +280,20 @@ function start() {
   document.getElementById('play').addEventListener('click', () => { mode = 'd'; document.getElementById('g-ui').style.display = 'none'; document.getElementById('d-ui').style.display = 'block'; });
   document.getElementById('to-g').addEventListener('click', () => { mode = 'g'; spd = 0; da = 0; steer = 0; document.getElementById('d-ui').style.display = 'none'; document.getElementById('g-ui').style.display = 'flex'; });
 
-  // Руль (вращение пальцем)
   const wWrap = document.getElementById('wheel-wrap'), wheelEl = document.getElementById('wheel');
   function updateWheel(e) {
-    const r = wWrap.getBoundingClientRect();
-    const t = e.targetTouches[0] || e.touches[0];
-    const dx = t.clientX - (r.left + r.width / 2);
-    const dy = t.clientY - (r.top + r.height / 2);
-    let a = Math.atan2(dx, -dy);
-    steer = Math.max(-1, Math.min(1, a / 1.4));
+    const r = wWrap.getBoundingClientRect(), t = e.targetTouches[0] || e.touches[0];
+    const dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+    steer = Math.max(-1, Math.min(1, Math.atan2(dx, -dy) / 1.4));
     wheelEl.style.transform = 'rotate(' + (steer * 110) + 'deg)';
   }
   wWrap.addEventListener('touchstart', e => { e.preventDefault(); wDrag = true; updateWheel(e); }, { passive: false });
   wWrap.addEventListener('touchmove', e => { e.preventDefault(); if (wDrag) updateWheel(e); }, { passive: false });
   wWrap.addEventListener('touchend', () => { wDrag = false; });
 
-  // Кнопка КПП (D / R)
   const gearEl = document.getElementById('gear');
-  gearEl.addEventListener('click', () => {
-    rev = !rev;
-    gearEl.innerHTML = (rev ? 'R' : 'D') + '<span>КПП</span>';
-    gearEl.classList.toggle('rev', rev);
-  });
+  gearEl.addEventListener('click', () => { rev = !rev; gearEl.innerHTML = (rev ? 'R' : 'D') + '<span>КПП</span>'; gearEl.classList.toggle('rev', rev); });
 
-  // Педали и ручник
   const inp = { g: 0, b: 0, d: 0 };
   function bind(id, k) {
     const el = document.getElementById(id);
@@ -225,77 +307,56 @@ function start() {
     requestAnimationFrame(loop);
     if (mode === 'g') {
       if (!drag) ang += 0.005;
-      camera.position.set(car.position.x + Math.sin(ang) * 5.5, car.position.y + 2.1, car.position.z + Math.cos(ang) * 5.5);
-      camera.lookAt(car.position.x, car.position.y + 0.8, car.position.z);
+      camera.position.set(car.position.x + Math.sin(ang) * 5.2, car.position.y + 1.9, car.position.z + Math.cos(ang) * 5.2);
+      camera.lookAt(car.position.x, car.position.y + 0.85, car.position.z);
     } else {
-      if (!wDrag) {
-        steer *= 0.84;
-        if (Math.abs(steer) < 0.01) steer = 0;
-        wheelEl.style.transform = 'rotate(' + (steer * 110) + 'deg)';
-      }
+      if (!wDrag) { steer *= 0.84; if (Math.abs(steer) < 0.01) steer = 0; wheelEl.style.transform = 'rotate(' + (steer * 110) + 'deg)'; }
+      if (inWheel) inWheel.rotation.z = -steer * 1.9;
 
-      // Плавный разгон по выбранной передаче (D или R) и торможение без заднего хода
       if (inp.g) {
-        if (!rev) {
-          const factor = 1 - Math.max(0, spd) / cur.ms;
-          spd += cur.pwr * (0.35 + 0.65 * factor);
-        } else {
-          const maxRev = cur.ms * 0.35;
-          const factor = 1 - Math.max(0, -spd) / maxRev;
-          spd -= cur.pwr * 0.8 * (0.35 + 0.65 * factor);
-        }
+        if (!rev) spd += cur.pwr * (0.35 + 0.65 * (1 - Math.max(0, spd) / cur.ms));
+        else spd -= cur.pwr * 0.8 * (0.35 + 0.65 * (1 - Math.max(0, -spd) / (cur.ms * 0.35)));
       }
-      if (inp.b) {
-        if (spd > 0) spd = Math.max(0, spd - 0.025);
-        else if (spd < 0) spd = Math.min(0, spd + 0.025);
-      }
+      if (inp.b) { if (spd > 0) spd = Math.max(0, spd - 0.025); else if (spd < 0) spd = Math.min(0, spd + 0.025); }
       if (inp.d) spd *= 0.96;
       if (!inp.g && !inp.b) spd *= 0.988;
 
       const tr = inp.d ? 0.045 : 0.030;
       if (Math.abs(spd) > 0.015) {
-        const dir = spd >= 0 ? 1 : -1;
-        hd -= steer * tr * dir;
-        if (inp.d && Math.abs(steer) > 0.15) {
-          da += (steer * -0.45 - da) * 0.12;
-        }
+        hd -= steer * tr * (spd >= 0 ? 1 : -1);
+        if (inp.d && Math.abs(steer) > 0.15) da += (steer * -0.45 - da) * 0.12;
       }
       if (!inp.d || Math.abs(steer) <= 0.15) da *= 0.88;
 
-      const nx = car.position.x + Math.sin(hd) * spd;
-      const nz = car.position.z + Math.cos(hd) * spd;
-
-      // Проверка столкновений с объектами
+      const nx = car.position.x + Math.sin(hd) * spd, nz = car.position.z + Math.cos(hd) * spd;
       let hit = false;
       for (let i = 0; i < colliders.length; i++) {
-        const c = colliders[i];
-        const dx = nx - c.x, dz = nz - c.z;
-        const minD = c.r + 1.15;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < minD * minD) {
-          hit = true;
-          const dist = Math.sqrt(distSq) || 0.01;
-          car.position.x = c.x + (dx / dist) * minD;
-          car.position.z = c.z + (dz / dist) * minD;
-          spd = -spd * 0.35;
-          break;
-        }
+        const c = colliders[i], dx = nx - c.x, dz = nz - c.z, minD = c.r + 1.15, dSq = dx * dx + dz * dz;
+        if (dSq < minD * minD) { hit = true; const dist = Math.sqrt(dSq) || 0.01; car.position.x = c.x + (dx / dist) * minD; car.position.z = c.z + (dz / dist) * minD; spd = -spd * 0.35; break; }
       }
-      if (!hit) {
-        car.position.x = nx;
-        car.position.z = nz;
-      }
-
+      if (!hit) { car.position.x = nx; car.position.z = nz; }
       car.rotation.y = hd + da;
-      const off = new THREE.Vector3(0, 3.2, -7.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), hd);
-      camera.position.lerp(car.position.clone().add(off), 0.15);
-      camera.lookAt(car.position.x, car.position.y + 1, car.position.z);
+
+      if (camMode === 0) {
+        const off = new THREE.Vector3(0, 3.1, -7.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), hd);
+        camera.position.lerp(car.position.clone().add(off), 0.16);
+        camera.lookAt(car.position.x, car.position.y + 1.0, car.position.z);
+      } else if (camMode === 1) {
+        const eye = new THREE.Vector3(-cur.w * 0.22, 1.16, cur.roofZ + 0.05).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+        const tgt = new THREE.Vector3(-cur.w * 0.22, 1.05, 8.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+        camera.position.copy(car.position).add(eye);
+        camera.lookAt(car.position.clone().add(tgt));
+      } else {
+        const hoodPos = new THREE.Vector3(0, 1.12, cur.l * 0.18).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+        const tgt = new THREE.Vector3(0, 0.95, 12.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+        camera.position.copy(car.position).add(hoodPos);
+        camera.lookAt(car.position.clone().add(tgt));
+      }
       spdEl.textContent = Math.round(Math.abs(spd) * 140) + ' км/ч';
     }
     renderer.render(scene, camera);
   }
   loop();
-
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 }
 </script>
